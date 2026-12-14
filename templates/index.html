@@ -1,0 +1,478 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airport Intelligence</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script id="tailwind-config">
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#eb5e28ff',
+        'on-primary': '#fffcf2ff',
+        'primary-hover': '#cf4f1d',
+        'primary-container': '#ccc5b9ff',
+        'on-primary-container': '#252422ff',
+        'surface': '#fffcf2ff',
+        'on-surface': '#252422ff',
+        'surface-container': '#ccc5b9ff',
+        'on-surface-container': '#252422ff',
+        'surface-container-low': '#fffcf2ff',
+        'on-surface-variant': '#403d39ff',
+        'outline': '#403d39ff',
+        'outline-strong': '#252422ff',
+        'floral-white': '#fffcf2ff',
+        'dust-grey': '#ccc5b9ff',
+        'charcoal-brown': '#403d39ff',
+        'carbon-black': '#252422ff',
+        'spicy-paprika': '#eb5e28ff',
+        'hub-global': '#eb5e28ff',
+        'hub-major': '#403d39ff',
+        'hub-regional': '#6b5e54',
+        'hub-feeder': '#8c8275',
+        'hub-unconnected': '#b5aea2',
+        'chart-teal': '#403d39ff',
+        'success': '#403d39ff',
+        'on-success': '#fffcf2ff',
+        'warning': '#eb5e28ff',
+        'on-warning': '#fffcf2ff',
+        'error': '#252422ff',
+        'on-error': '#fffcf2ff',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '28px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    :root {
+      --floral-white: #fffcf2ff;
+      --dust-grey: #ccc5b9ff;
+      --charcoal-brown: #403d39ff;
+      --carbon-black: #252422ff;
+      --spicy-paprika: #eb5e28ff;
+    }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Shared App Header & Primary Navigation -->
+    <header class="border-b border-outline bg-surface">
+      <div class="max-w-7xl mx-auto px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <h1 class="font-headline text-headline-lg text-on-surface tracking-tight">Airport Intelligence</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Airport Network Analysis &amp; Prediction Platform</p>
+          </div>
+        </div>
+
+        <nav aria-label="Primary views">
+          <div role="tablist" aria-label="Primary platform views" class="inline-flex items-center gap-gutter-sm">
+            <button role="tab" id="tab-predict" onclick="switchView('predict')" aria-selected="true" class="tab-btn px-5 py-2.5 rounded bg-primary text-on-primary border border-primary transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-lg">Predict</span>
+            </button>
+            <button role="tab" id="tab-analysis" onclick="switchView('analysis')" aria-selected="false" class="tab-btn px-5 py-2.5 rounded bg-surface-container text-on-surface border border-outline hover:border-outline-strong transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-lg">Analysis</span>
+            </button>
+            <button role="tab" id="tab-agent" onclick="switchView('agent')" aria-selected="false" class="tab-btn px-5 py-2.5 rounded bg-surface-container text-on-surface border border-outline hover:border-outline-strong transition-colors duration-state-change ease-state-change">
+              <span class="font-label text-label-lg">Agent</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <!-- VIEW 1: PREDICT -->
+    <main id="view-predict" class="view-section flex-1 max-w-7xl w-full mx-auto px-page-margin py-section">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <section class="lg:col-span-7 rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-lg">
+          <header class="flex items-start justify-between gap-gutter-md border-b border-outline pb-gutter-md">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface">Airport Feature Parameters</h2>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1">
+                Enter geographic coordinates and national economic indicators to classify an airport&#39;s hub tier.
+              </p>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface bg-surface border border-outline px-2.5 py-1 rounded">{{ feature_count }} Features</span>
+          </header>
+
+          <form id="predict-form" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            {% for col in numeric %}
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-sm text-on-surface">{{ col }}</span>
+              <input id="feat_{{ col }}" type="number" step="any" value="{{ defaults[col] }}" required class="w-full rounded bg-surface border border-outline px-3 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors duration-state-change">
+            </label>
+            {% endfor %}
+
+            {% for col in categorical %}
+            <label class="flex flex-col gap-1.5 {% if loop.last and (numeric|length + categorical|length) % 2 == 1 %}sm:col-span-2{% endif %}">
+              <span class="font-label text-label-sm text-on-surface">{{ col }}</span>
+              <select id="feat_{{ col }}" class="w-full rounded bg-surface border border-outline px-3 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors duration-state-change">
+                {% for opt in cat_options[col] %}
+                <option value="{{ opt }}">{{ opt }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            {% endfor %}
+
+            <div class="sm:col-span-2 pt-gutter-sm border-t border-outline flex flex-wrap items-center justify-between gap-gutter-md">
+              <span class="font-body text-body-sm text-on-surface-variant">Model: {{ model_label }}</span>
+              <button id="predict-btn" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change">
+                <span class="font-label text-label-lg">Predict Hub Class</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="lg:col-span-5 rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-lg">
+          <header class="border-b border-outline pb-gutter-md">
+            <h2 class="font-headline text-headline-md text-on-surface">Prediction Result</h2>
+            <p class="font-body text-body-sm text-on-surface-variant mt-1">
+              Estimated classification and class probability distribution.
+            </p>
+          </header>
+
+          <div class="rounded-lg bg-surface border border-outline p-gutter-lg flex flex-col gap-gutter-sm">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Predicted Hub Class</span>
+            <div class="flex items-baseline justify-between gap-gutter-md">
+              <p id="predicted-class-label" class="font-display text-display-lg text-primary">Ready</p>
+              <span id="predicted-confidence" class="font-mono text-mono-sm bg-primary-container text-on-primary-container border border-outline px-2.5 py-1 rounded-full tabular-nums">--</span>
+            </div>
+            <p id="predicted-summary" class="font-body text-body-sm text-on-surface-variant">
+              Submit the feature form to run inference on the trained model.
+            </p>
+          </div>
+
+          <div class="rounded-lg bg-surface border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h3 class="font-title text-title-md text-on-surface">Class Probability Breakdown</h3>
+              <span class="font-mono text-mono-sm text-on-surface-variant">Model Output</span>
+            </div>
+            <div id="probability-bars" class="flex flex-col gap-gutter-md">
+              <p class="font-body text-body-sm text-on-surface-variant">No prediction executed yet.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- VIEW 2: ANALYSIS (Real Plotly Charts from charts.py) -->
+    <main id="view-analysis" hidden class="view-section flex-1 max-w-7xl w-full mx-auto px-page-margin py-section flex flex-col gap-gutter-lg">
+      <section aria-label="Key Network Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+        <article class="h-full rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Total Airports</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">flight_takeoff</span>
+          </div>
+          <div>
+            <p id="kpi-airports" class="font-display text-display-lg text-on-surface tabular-nums">--</p>
+            <p class="font-body text-body-sm text-on-surface-variant mt-1">Commercial nodes indexed</p>
+          </div>
+        </article>
+
+        <article class="h-full rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Countries Covered</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">public</span>
+          </div>
+          <div>
+            <p id="kpi-countries" class="font-display text-display-lg text-on-surface tabular-nums">--</p>
+            <p class="font-body text-body-sm text-on-surface-variant mt-1">Sovereign territories &amp; regions</p>
+          </div>
+        </article>
+
+        <article class="h-full rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total Outbound Routes</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">alt_route</span>
+          </div>
+          <div>
+            <p id="kpi-routes" class="font-display text-display-lg text-on-surface tabular-nums">--</p>
+            <p class="font-body text-body-sm text-on-surface-variant mt-1">Directed scheduled connections</p>
+          </div>
+        </article>
+
+        <article class="h-full rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant uppercase tracking-wider">Hub Classes</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">hub</span>
+          </div>
+          <div>
+            <p id="kpi-classes" class="font-display text-display-lg text-on-surface tabular-nums">--</p>
+            <p class="font-body text-body-sm text-on-surface-variant mt-1">Unconnected to Global tier</p>
+          </div>
+        </article>
+      </section>
+
+      <section aria-label="Global Network Charts" class="rounded-lg bg-surface-container border border-outline p-gutter-lg">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+          <article class="rounded-lg bg-surface border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-title text-title-md text-on-surface">Airports by Hub Class</h2>
+            <div id="plotly-class-chart" class="w-full min-h-[320px]"></div>
+          </article>
+
+          <article class="rounded-lg bg-surface border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-title text-title-md text-on-surface">World Airport Network</h2>
+            <div id="plotly-map-chart" class="w-full min-h-[320px]"></div>
+          </article>
+
+          <article class="rounded-lg bg-surface border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-title text-title-md text-on-surface">Wealth vs. Air Connectivity</h2>
+            <div id="plotly-wealth-chart" class="w-full min-h-[320px]"></div>
+          </article>
+
+          <article class="rounded-lg bg-surface border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-title text-title-md text-on-surface">Unconnected Airports (%) by Continent</h2>
+            <div id="plotly-isolation-chart" class="w-full min-h-[320px]"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 3: AGENT -->
+    <main id="view-agent" hidden class="view-section flex-1 max-w-5xl w-full mx-auto px-page-margin py-section flex flex-col gap-gutter-md">
+      <section aria-label="Suggested queries" class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="font-label text-label-sm text-on-surface-variant mr-1">Suggested queries:</span>
+        <button type="button" data-prompt="Compare ALG and ORN" class="prompt-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-surface-container text-on-surface border border-outline hover:bg-primary hover:text-on-primary hover:border-primary transition-colors duration-state-change">
+          <span class="font-body text-body-sm font-medium">Compare ALG &amp; ORN</span>
+        </button>
+        <button type="button" data-prompt="Top hubs in France" class="prompt-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-surface-container text-on-surface border border-outline hover:bg-primary hover:text-on-primary hover:border-primary transition-colors duration-state-change">
+          <span class="font-body text-body-sm font-medium">Top hubs in France</span>
+        </button>
+        <button type="button" data-prompt="Search airports in Tokyo" class="prompt-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-surface-container text-on-surface border border-outline hover:bg-primary hover:text-on-primary hover:border-primary transition-colors duration-state-change">
+          <span class="font-body text-body-sm font-medium">Search airports in Tokyo</span>
+        </button>
+      </section>
+
+      <section class="flex-1 rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col justify-between gap-gutter-lg min-h-[540px]">
+        <div id="chat-thread" class="flex flex-col gap-gutter-md overflow-y-auto max-h-[520px]">
+          <div class="flex justify-start">
+            <article class="max-w-3xl rounded-lg bg-surface text-on-surface border border-outline p-gutter-md">
+              <p class="font-body text-body-md text-on-surface-variant">
+                Ask about airports, compare IATA codes (e.g. Compare ALG and ORN), or check country statistics.
+              </p>
+            </article>
+          </div>
+        </div>
+
+        <form id="agent-form" class="pt-gutter-md border-t border-outline flex items-center gap-gutter-sm">
+          <label for="agent-input" class="sr-only">Ask the aviation dataset assistant</label>
+          <input id="agent-input" type="text" placeholder="Query the airport dataset in English (e.g. Top hubs in France)..." class="flex-1 rounded bg-surface border border-outline px-4 py-2.5 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors duration-state-change">
+          <button type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-state-change ease-state-change">
+            <span class="font-label text-label-lg">Send</span>
+          </button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const NUMERIC_COLS = {{ numeric | tojson }};
+    const CAT_COLS = {{ categorical | tojson }};
+    let analysisLoaded = false;
+
+    const descriptions = {
+      "Global hub": "Tier-1 intercontinental super-hub serving high-frequency long-haul trunk routes.",
+      "Major": "Primary national gateway handling dense international and domestic traffic.",
+      "Regional": "Mid-tier national and cross-border gateway connecting regional corridors.",
+      "Feeder": "Short-haul spoke airport feeding traffic into larger hubs.",
+      "Unconnected": "Airport with no recorded commercial outbound routes in this dataset."
+    };
+
+    function switchView(viewName) {
+      document.querySelectorAll(".view-section").forEach(el => {
+        el.hidden = (el.id !== "view-" + viewName);
+      });
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = (btn.id === "tab-" + viewName);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.className = active
+          ? "tab-btn px-5 py-2.5 rounded bg-primary text-on-primary border border-primary transition-colors duration-state-change ease-state-change"
+          : "tab-btn px-5 py-2.5 rounded bg-surface-container text-on-surface border border-outline hover:border-outline-strong transition-colors duration-state-change ease-state-change";
+      });
+      if (viewName === "analysis" && !analysisLoaded) {
+        loadAnalysis();
+      }
+    }
+
+    document.getElementById("predict-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const features = {};
+      for (const col of NUMERIC_COLS) {
+        features[col] = parseFloat(document.getElementById("feat_" + col).value);
+      }
+      for (const col of CAT_COLS) {
+        features[col] = document.getElementById("feat_" + col).value;
+      }
+
+      const res = await fetch("/api/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ features })
+      });
+      const data = await res.json();
+
+      const labelEl = document.getElementById("predicted-class-label");
+      const confEl = document.getElementById("predicted-confidence");
+      const summaryEl = document.getElementById("predicted-summary");
+      const barsEl = document.getElementById("probability-bars");
+
+      if (!res.ok) {
+        labelEl.textContent = "Error";
+        confEl.textContent = "--";
+        summaryEl.textContent = data.error || "Prediction failed";
+        return;
+      }
+
+      const pred = data.prediction;
+      labelEl.textContent = pred;
+      summaryEl.textContent = descriptions[pred] || "Predicted airport hub tier.";
+
+      if (data.probabilities && data.probabilities.length) {
+        const topItem = data.probabilities.reduce((a, b) => (b.probability > a.probability ? b : a), data.probabilities[0]);
+        confEl.textContent = topItem.probability.toFixed(1) + "% conf.";
+
+        barsEl.innerHTML = data.probabilities.map(item => {
+          const pct = item.probability.toFixed(1);
+          const isTop = item.hub_class === pred;
+          const lblCls = isTop ? "font-semibold text-primary" : "font-medium text-on-surface";
+          const valCls = isTop ? "font-mono text-mono-sm font-semibold text-primary tabular-nums" : "font-mono text-mono-sm text-on-surface-variant tabular-nums";
+          const barCls = isTop ? "h-full rounded-full bg-primary transition-all duration-surface-enter" : "h-full rounded-full bg-on-surface-variant transition-all duration-surface-enter";
+          return `
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-body-sm">
+                <span class="${lblCls}">${item.hub_class}</span>
+                <span class="${valCls}">${pct}%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-surface-container overflow-hidden border border-outline">
+                <div class="${barCls}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        confEl.textContent = "Model";
+        barsEl.innerHTML = `<p class="font-body text-body-sm text-on-surface-variant">Class probabilities not provided by this estimator.</p>`;
+      }
+    });
+
+    async function loadAnalysis() {
+      const res = await fetch("/api/analysis");
+      if (!res.ok) return;
+      const data = await res.json();
+      analysisLoaded = true;
+
+      document.getElementById("kpi-airports").textContent = data.summary.airports.toLocaleString();
+      document.getElementById("kpi-countries").textContent = data.summary.countries.toLocaleString();
+      document.getElementById("kpi-routes").textContent = data.summary.routes.toLocaleString();
+      document.getElementById("kpi-classes").textContent = data.summary.classes.toLocaleString();
+
+      const mapDivs = {
+        class_chart: "plotly-class-chart",
+        map_chart: "plotly-map-chart",
+        wealth_chart: "plotly-wealth-chart",
+        isolation_chart: "plotly-isolation-chart"
+      };
+
+      for (const [key, divId] of Object.entries(mapDivs)) {
+        const fig = JSON.parse(data.charts[key]);
+        fig.layout = fig.layout || {};
+        fig.layout.paper_bgcolor = "#fffcf2";
+        fig.layout.plot_bgcolor = "#fffcf2";
+        fig.layout.font = { family: "Plus Jakarta Sans, sans-serif", color: "#252422" };
+        Plotly.newPlot(divId, fig.data, fig.layout, { responsive: true });
+      }
+    }
+
+    async function sendAgentQuery(query) {
+      const thread = document.getElementById("chat-thread");
+      const userBubble = document.createElement("div");
+      userBubble.className = "flex justify-end";
+      userBubble.innerHTML = `<div class="max-w-xl rounded-lg bg-primary-container text-on-surface border border-outline px-gutter-md py-gutter-sm"><p class="font-body text-body-md"></p></div>`;
+      userBubble.querySelector("p").textContent = query;
+      thread.appendChild(userBubble);
+      thread.scrollTop = thread.scrollHeight;
+
+      const res = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: query })
+      });
+      const data = await res.json();
+      const text = res.ok ? data.reply : ("Error: " + (data.error || "Request failed"));
+
+      const botBubble = document.createElement("div");
+      botBubble.className = "flex justify-start";
+      botBubble.innerHTML = `<article class="max-w-3xl rounded-lg bg-surface text-on-surface border border-outline p-gutter-md"><p class="font-body text-body-md whitespace-pre-wrap"></p></article>`;
+      botBubble.querySelector("p").textContent = text;
+      thread.appendChild(botBubble);
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    document.querySelectorAll(".prompt-chip").forEach(btn => {
+      btn.addEventListener("click", () => sendAgentQuery(btn.getAttribute("data-prompt")));
+    });
+
+    document.getElementById("agent-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const input = document.getElementById("agent-input");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      sendAgentQuery(val);
+    });
+  </script>
+</body>
+</html>
